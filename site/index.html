@@ -341,7 +341,8 @@ code,.cd{font-family:var(--mono);font-size:.85em}
 .btn svg{transition:transform .3s var(--spring)}.btn:hover svg{transform:translate(2px,-2px)}
 footer{background:var(--ink);color:rgba(255,255,255,.65);font-size:.8125rem;padding:1.5rem 0 2rem;border-top:1px solid var(--line-d)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem 2rem}
-footer a{color:#fff;text-underline-offset:3px}footer a:hover{color:var(--signal)}
+footer a{color:#fff;text-underline-offset:3px}
+footer .foot-note{flex-basis:100%;margin:0;color:rgba(255,255,255,.5)}footer a:hover{color:var(--signal)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -518,7 +519,7 @@ footer a{color:#fff;text-underline-offset:3px}footer a:hover{color:var(--signal)
 </div></section>
 </main>
 
-<footer><div class="wrap"><p>Ridgeline Plumbing &amp; Drain, Columbus, OH · <a href="tel:+16145550142">(614) 555-0142</a></p><p>Built for the <a href="https://isaiahbjork.github.io/ridgeline-wordpress/">Ridgeline website</a> · <a href="https://github.com/isaiahbjork/ridgeline-chatbot">Source</a></p></div></footer>
+<footer><div class="wrap"><p>Ridgeline Plumbing &amp; Drain, Columbus, OH · <a href="tel:+16145550142">(614) 555-0142</a></p><p>Built for the <a href="https://isaiahbjork.github.io/ridgeline-wordpress/">Ridgeline website</a> · <a href="https://github.com/isaiahbjork/ridgeline-chatbot">Source</a></p><p class="foot-note">Names, prices and figures on this page are illustrative.</p></div></footer>
 
 <script src="/scripted.js" defer></script>
 <script src="/widget.js" data-endpoint="/api/chat" data-mount="#chat" data-explain="true" data-chips="What does a drain clean cost?|Do you come to Bexley?|Water is coming through the ceiling" defer></script>
