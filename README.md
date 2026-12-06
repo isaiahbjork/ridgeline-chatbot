@@ -4,6 +4,10 @@ A chat widget for Ridgeline Plumbing & Drain, a Columbus, OH plumber, installed 
 
 ![A visitor asks what a slow drain costs: the assistant looks up the pricing page, streams the answer with its source, shows the flat price and moves to booking](.github/readme/scroll.gif)
 
+**Case study (62 s)** · click the frame to play
+
+[![Ridgeline chat case study video, 62 seconds](.github/readme/case-study-poster.jpg)](https://isaiahbjork.github.io/ridgeline-chatbot/case-study.mp4)
+
 **Live page:** https://isaiahbjork.github.io/ridgeline-chatbot/ · installed on the [Ridgeline WordPress site](https://isaiahbjork.github.io/ridgeline-wordpress/)
 
 > **Scripted on the page, Claude in production.** GitHub Pages can't run a server or hold an API key, so the live page answers from `widget/scripted.js`: rules in the browser, built from the same knowledge base. The page says so in its notice, in the chat header and in the chat footer. The production build is the Node server in `server/`, which sends every message to Claude through the Anthropic Messages API with the matching sections of the business's pages, plus a `capture_lead` tool. The widget is the same in both; only `data-mode` changes.
