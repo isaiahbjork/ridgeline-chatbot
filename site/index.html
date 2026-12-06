@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ridgeline website chat · Case study</title>
+<meta name="description" content="A website chat for Ridgeline Plumbing &amp; Drain in Columbus, OH. It quotes flat prices from the company's own pages, checks the service area by town or ZIP, gives the shut-off step first in an emergency and sends the office a clean work order. Replies on this page are scripted; the production build answers with Claude.">
+<meta name="theme-color" content="#121417">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ridgeline website chat · Case study">
+<meta property="og:description" content="Flat prices from the company's own pages, service area by town or ZIP, the shut-off step first in an emergency, and a work order for the office. Scripted on this page; Claude in production.">
+<meta property="og:url" content="https://isaiahbjork.github.io/ridgeline-chatbot/">
+<meta property="og:image" content="https://isaiahbjork.github.io/ridgeline-chatbot/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://isaiahbjork.github.io/ridgeline-chatbot/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231F3FBF'/%3E%3Cpath d='M3 24h5l6-12 4.5 7 4-5.5L28 24' fill='none' stroke='%23fff' stroke-width='2.8'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Big Shoulders Display";src:url(assets/fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"IBM Plex Sans";src:url(assets/fonts/plex-sans.woff2) format("woff2");font-weight:100 700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(assets/fonts/plex-mono.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Condensed";src:url(assets/fonts/plex-sans-condensed-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--ink:#121417;--ink2:#2B2F35;--cobalt:#1F3FBF;--cobalt-lt:#6F87F5;--signal:#FFC82E;--plaster:#EEEBE4;--paper:#F7F5F0;--steel:#5A5F66;--line:#D9D5CC;--line-d:rgba(255,255,255,.16);--pad:clamp(1rem,4vw,3.5rem);--ease:cubic-bezier(.2,.7,.2,1);--spring:cubic-bezier(.2,.9,.25,1.12);--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--cond:"IBM Plex Sans Condensed","Arial Narrow",var(--sans);--display:"Big Shoulders Display","Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.6;overflow-x:hidden}
+a{color:inherit}
+img,svg{display:block;max-width:100%}
+img{height:auto}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+section[id],:target{scroll-margin-top:16px}
+.wrap{max-width:calc(1320px + 2 * var(--pad));margin:0 auto;padding:0 var(--pad)}
+.mono{font-family:var(--mono);font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--ink);color:#fff;padding:.6rem 1rem;z-index:10;text-decoration:none}.skip:focus{top:8px}
+.kicker{font-family:var(--mono);font-weight:500;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--cobalt);display:flex;align-items:center;gap:.6rem;margin-bottom:1rem}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:.003em;text-wrap:balance}
+h2{font-family:var(--cond);font-weight:600;font-size:clamp(2rem,3.5vw,3.25rem);line-height:1.04;letter-spacing:-.018em;text-wrap:balance}
+h3{font-family:var(--sans);font-weight:600;font-size:clamp(1.15rem,1.5vw,1.35rem);line-height:1.25;letter-spacing:-.005em}
+p{text-wrap:pretty}
+.sub{font-size:clamp(1rem,1.25vw,1.0625rem);color:#3A3F46;max-width:38rem;margin-top:1rem}
+.nw{white-space:nowrap}
+
+/* strip, notice, header */
+.strip{background:var(--plaster);font-size:.8125rem;line-height:1.35;border-bottom:1px solid var(--line)}
+.strip .wrap{display:flex;align-items:center;gap:.3rem 1rem;min-height:2rem;padding-top:.35rem;padding-bottom:.35rem;flex-wrap:wrap}
+.strip .mono{font-size:.6875rem;letter-spacing:.09em;text-transform:uppercase;color:var(--steel)}
+.strip a{margin-left:auto;font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}.strip a:hover{color:var(--cobalt)}
+.notice{background:var(--ink);color:#E9E6DF;font-size:.875rem;line-height:1.45}
+.notice .wrap{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;padding-top:.7rem;padding-bottom:.7rem}
+.notice b{font-family:var(--mono);font-weight:500;font-size:.6875rem;letter-spacing:.09em;text-transform:uppercase;color:var(--signal)}
+.notice a{color:#fff;font-weight:600;text-underline-offset:3px}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:4.5rem;gap:1.5rem}
+.brand{display:inline-flex;align-items:center;gap:.7rem;text-decoration:none}
+.brand svg{color:var(--cobalt);width:2.4rem;height:auto}
+.brand b{display:block;font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1;text-transform:uppercase}
+.brand small{display:block;font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--steel);margin-top:.3rem}
+.nav{display:flex;align-items:center;gap:1.75rem;font-size:.9375rem}
+.nav a{text-decoration:none;font-weight:500}.nav a:hover{color:var(--cobalt)}
+.nav .ext{font-weight:600;border-bottom:1.5px solid currentColor;padding-bottom:1px}
+@media(max-width:859px){.nav a:not(.ext){display:none}}
+
+/* hero */
+.hero{padding:clamp(1.25rem,2.6vw,2.25rem) 0 clamp(3.5rem,7vw,6rem)}
+@media(min-width:1040px) and (max-height:820px){.frame .site{height:max(540px,calc(100vh - 240px))}}
+.hero>.wrap{display:grid;gap:2rem}
+@media(min-width:1040px){.hero>.wrap{grid-template-columns:minmax(0,4.2fr) minmax(0,5.8fr);gap:clamp(2.5rem,4.5vw,4.5rem);align-items:start}}
+.live{width:.5rem;height:.5rem;border-radius:50%;background:#3DDC84;flex:none;box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+h1{font-size:clamp(2.5rem,3.75vw,3.6rem);max-width:15ch}
+.lede{font-size:clamp(1.0625rem,1.35vw,1.15rem);color:var(--ink2);max-width:33rem;margin-top:1.2rem}
+.plays{margin-top:2.25rem}
+.plays-h{display:flex;align-items:baseline;gap:.75rem;margin-bottom:.6rem;min-height:1.4rem}
+.plays-h h2{font-family:var(--mono);font-weight:500;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--steel)}
+.status{font-family:var(--mono);font-size:.75rem;color:var(--cobalt)}
+.skipend[hidden]{display:none}.skipend{all:unset;cursor:pointer;margin-left:auto;font-size:.8125rem;font-weight:600;border-bottom:1px solid currentColor}.skipend:hover{color:var(--cobalt)}.skipend:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.runs{list-style:none;border-bottom:1px solid var(--ink)}
+.run{all:unset;box-sizing:border-box;cursor:pointer;width:100%;position:relative;display:grid;grid-template-columns:2rem 1fr auto 2.25rem;gap:.1rem .9rem;align-items:center;min-height:72px;padding:.8rem 0 .85rem;border-top:1px solid var(--ink);user-select:none;-webkit-user-select:none}
+.run .n{font-family:var(--mono);font-size:.75rem;color:var(--steel);align-self:start;padding-top:.3rem}
+.run b{display:block;font-weight:600;font-size:clamp(1.15rem,1.4vw,1.3rem);line-height:1.25;letter-spacing:-.005em;transition:color .2s}
+.run small{display:block;font-size:.875rem;color:var(--steel);margin-top:.1rem}
+.run .dur{font-family:var(--mono);font-size:.75rem;color:var(--steel)}
+.run .go{width:2.25rem;height:2.25rem;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--ink);transition:background-color .2s,color .2s}
+.run:hover b,.run[aria-pressed=true] b{color:var(--cobalt)}
+.run:hover .go{background:var(--ink);color:#fff}
+.run[aria-pressed=true] .go{background:var(--cobalt);color:#fff;box-shadow:none}
+.run .go .pz{display:none}.run[aria-pressed=true] .go .pl{display:none}.run[aria-pressed=true] .go .pz{display:block}
+.run .bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--cobalt);transform:scaleX(var(--p,0));transform-origin:left;transition:transform .5s var(--ease);opacity:0}
+.run[aria-pressed=true] .bar,.run.done .bar{opacity:1}
+.run:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+
+.stage{position:relative;scroll-margin-top:12px}
+.frame{position:relative;background:#fff;box-shadow:0 0 0 1px var(--ink)}
+.frame .bar{display:flex;align-items:center;gap:.45rem;height:2.25rem;padding:0 .85rem;background:var(--plaster);border-bottom:1px solid var(--ink)}
+.frame .bar i{width:.6rem;height:.6rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.frame .url{display:flex;align-items:center;gap:.4rem;margin-left:.75rem;padding:.2rem .6rem;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);font-family:var(--mono);font-size:.72rem;color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.frame .site{position:relative;height:clamp(600px,48vw,690px);overflow:hidden}
+.frame .site picture{position:absolute;inset:0}
+.frame .site img{width:100%;height:100%;object-fit:cover;object-position:left top}
+.frame .site::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,20,23,.08),rgba(18,20,23,.34));pointer-events:none}
+#chat{position:absolute;z-index:1;right:1.25rem;bottom:1.25rem;top:1.25rem;width:min(392px,calc(100% - 2.5rem))}
+.dispatch{position:absolute;z-index:3;left:1.5rem;bottom:1.5rem;width:264px;padding:.8rem .9rem .85rem;border-radius:14px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 0 0 1px rgba(18,20,23,.12),0 22px 44px -18px rgba(18,20,23,.6);font-size:.8125rem;line-height:1.4;opacity:0;transform:translateY(16px);transition:opacity .42s var(--ease),transform .42s var(--ease);pointer-events:none}
+.dispatch.on{opacity:1;transform:none;pointer-events:auto}
+.dispatch .dh{display:flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-bottom:.5rem}
+.dispatch .dh .ic{width:1.6rem;height:1.6rem;border-radius:6px;background:var(--cobalt);display:grid;place-items:center;color:#fff;flex:none}
+.dispatch .dh .now{margin-left:auto}
+.dispatch .who{font-weight:600}
+.dispatch .nt{margin-top:.15rem;color:var(--ink2)}
+.dispatch .rf{display:flex;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--line);font-family:var(--mono);font-size:.625rem;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
+.dispatch.em{background:rgba(255,236,170,.96)}.dispatch.em .dh .ic{background:var(--ink);color:var(--signal)}.dispatch.em .dh,.dispatch.em .rf{color:var(--ink)}
+.frame .site picture,.frame .site::after{transition:opacity .3s var(--ease)}
+.frame.dim .site picture{opacity:.45}
+.playrow{display:none}
+.cap{font-family:var(--mono);font-size:.72rem;color:var(--steel);margin-top:.85rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem 1rem;min-height:2rem}
+.cap-r{display:flex;align-items:center;gap:1rem}
+.cap button{all:unset;cursor:pointer;color:var(--ink);border-bottom:1px solid currentColor;white-space:nowrap}.cap button:hover{color:var(--cobalt)}
+.cap button:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.cap .pill{border:0;background:var(--ink);color:#fff;padding:.45rem .8rem;border-radius:999px;font-family:var(--sans);font-size:.8125rem;font-weight:600;animation:pill .45s var(--spring)}
+.cap .pill:hover{background:var(--cobalt);color:#fff}
+.cap .pill[hidden]{display:none}
+@keyframes pill{from{opacity:0;transform:translateY(6px) scale(.92)}to{opacity:1;transform:none}}
+@media(max-width:1039px){.hero>.wrap{gap:1.5rem}.intro{display:contents}.intro .kicker{order:0;margin-bottom:-.75rem}.intro h1{order:1}.intro .lede{order:2;margin-top:0}.stage{order:3}.plays{order:4;margin-top:.5rem}}
+@media(max-width:1039px){
+  .dispatch{position:relative;left:auto;bottom:auto;width:auto;margin-top:.85rem;display:none;border-radius:10px}
+  .dispatch.on{display:block;animation:pill .42s var(--ease)}
+}
+@media(max-width:640px){
+  .playrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 .9rem;margin-bottom:.6rem;background:var(--ink);color:#fff;font-weight:600;font-size:.9375rem}
+  .playrow:hover{background:var(--cobalt)}
+  .frame .bar,.frame .site picture,.frame .site::after{display:none}
+  .frame{box-shadow:none;background:transparent}
+  .frame .site{height:min(640px,calc(100svh - 1.5rem));overflow:visible}
+  #chat{inset:0;width:auto}
+  .plays-h{flex-wrap:wrap}.plays-h .status{order:3;flex-basis:100%}
+  .cap{flex-wrap:wrap}.cap>span:first-child{flex-basis:100%}
+  .run{grid-template-columns:1.6rem 1fr auto 2.25rem;gap:.1rem .6rem}
+}
+
+/* problem band */
+.problem{position:relative;background:var(--ink);color:#E9E6DF;padding:clamp(4rem,8vw,7.5rem) 0;overflow:hidden;isolation:isolate}
+.problem .duo{position:absolute;inset:0;z-index:-2}
+.problem .duo img{width:100%;height:100%;object-fit:cover;opacity:.28}
+.problem::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(18,20,23,.15),rgba(18,20,23,.78) 62%)}
+.problem>.wrap{display:grid;gap:clamp(2.5rem,5vw,4.5rem);align-items:center}
+@media(min-width:1000px){.problem>.wrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.ring svg{width:100%;max-width:520px;margin:0 auto;overflow:visible}
+.ring .rl-t{font-family:var(--mono);font-size:11px;letter-spacing:.08em;fill:rgba(255,255,255,.62)}
+.ring .rl-s{fill:#fff;font-size:10.5px}
+.ring .rl-big{font-family:var(--display);font-weight:800;font-size:84px;fill:#fff}
+.ring .rl-y{fill:var(--signal)}.ring .rl-c{fill:var(--cobalt-lt)}
+.ring figcaption{font-family:var(--mono);font-size:.75rem;line-height:1.55;color:rgba(255,255,255,.7);max-width:26rem;margin:1.25rem auto 0;text-align:center}
+.problem .kicker{color:var(--signal)}
+.problem h2{color:#fff;max-width:17ch}
+.problem .sub{color:rgba(255,255,255,.75)}
+.pains{list-style:none;margin-top:2.25rem;border-top:1px solid rgba(255,255,255,.35)}
+.pains li{display:grid;grid-template-columns:4.25rem 1fr;gap:1rem;padding:1.15rem 0 1.2rem;border-bottom:1px solid var(--line-d)}
+.pains .mono{font-size:.75rem;color:var(--signal);padding-top:.3rem}
+.pains h3{color:#fff}
+.pains p{color:rgba(255,255,255,.7);font-size:.9375rem;margin-top:.3rem;max-width:34rem}
+
+/* office side */
+.office{padding:clamp(4.5rem,9vw,8rem) 0}
+.sec-h{max-width:52rem}
+.sec-h.split{max-width:none;display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem 3rem;flex-wrap:wrap}
+.trace{position:relative;display:grid;gap:2rem;margin-top:clamp(2.5rem,5vw,4rem)}
+.trace .gap{display:none}
+@media(min-width:900px){.trace{grid-template-columns:minmax(0,1fr) 5.5rem minmax(0,.95fr)}.trace .gap{display:block}}
+@media(min-width:1240px){.trace{grid-template-columns:minmax(0,1fr) 6rem minmax(0,.9fr) 300px;gap:2rem}}
+.col-h{font-family:var(--mono);font-size:.6875rem;letter-spacing:.09em;text-transform:uppercase;color:var(--steel);padding-bottom:.6rem;border-bottom:1px solid var(--ink);margin-bottom:1rem;display:flex;justify-content:space-between;gap:1rem}
+.said{list-style:none;display:grid;gap:.7rem}
+.said li{position:relative;padding:.75rem .95rem .8rem;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.said .who{display:block;font-family:var(--mono);font-size:.625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-bottom:.2rem}
+.said q{quotes:none;font-size:1rem;line-height:1.45;color:var(--ink2)}
+.said li.bot{background:transparent;box-shadow:inset 2px 0 0 var(--cobalt);padding-left:1rem}
+.said li.bot q{color:var(--cobalt);font-size:.9375rem}
+.wires{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;display:none}
+@media(min-width:900px){.wires{display:block}}
+.wires path{fill:none;stroke:var(--cobalt);stroke-width:1.25}
+.wires circle{fill:var(--cobalt)}
+.wo{background:#fff;box-shadow:inset 0 0 0 1px var(--ink),5px 5px 0 0 var(--plaster)}
+.wo.em{box-shadow:inset 0 0 0 1px var(--ink),5px 5px 0 0 var(--signal)}
+.wo-h{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 1rem .7rem;border-bottom:1px dashed var(--ink);font-family:var(--mono);font-size:.6875rem;letter-spacing:.08em;text-transform:uppercase}
+.wo .r{display:grid;grid-template-columns:5.5rem 1fr;gap:.75rem;padding:.62rem 1rem;border-bottom:1px solid var(--line);position:relative}
+.wo .r:last-child{border-bottom:0}
+.wo dt{font-family:var(--mono);font-size:.625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);padding-top:.22rem}
+.wo dd{font-size:.9375rem;line-height:1.4}
+.wo dd.big{font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1;letter-spacing:.01em}
+.wo .from{display:inline-block;margin-left:.4rem;font-family:var(--mono);font-size:.625rem;color:var(--steel)}
+@media(min-width:900px){.wo .from{display:none}}
+.phone{justify-self:center;width:min(300px,100%);background:#0B0C0E;border-radius:42px;padding:11px;box-shadow:0 0 0 1px rgba(18,20,23,.2),0 30px 60px -30px rgba(18,20,23,.6);align-self:start}
+@media(min-width:900px) and (max-width:1239px){.phone{grid-column:1/-1;justify-self:end}}
+.screen{background:#F2F1EE;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;max-height:480px}
+.screen .sb{display:flex;justify-content:space-between;align-items:center;padding:11px 22px 4px;font-size:.75rem;font-weight:600}.screen .sb .ic{display:flex;gap:5px}.screen .sb svg{fill:currentColor}
+.screen .who{text-align:center;padding:4px 0 10px;border-bottom:1px solid #DDDAD3}
+.screen .av{width:34px;height:34px;border-radius:50%;background:var(--cobalt);margin:0 auto 3px;display:grid;place-items:center;color:#fff}
+.screen .who b{font-size:.75rem;font-weight:600}.screen .who span{display:block;font-size:.65rem;color:var(--steel)}
+.thread{padding:12px 11px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;overflow:hidden;flex:1;min-height:0}
+.sms{background:#fff;border-radius:16px 16px 16px 4px;padding:8px 10px 9px;font-size:.78rem;line-height:1.4;max-width:94%;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.sms .h{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin-bottom:3px;white-space:nowrap}
+.sms.em{background:#FFF0B8}.sms.em .h{color:var(--ink)}
+.sms.new{animation:arrive .6s var(--ease)}
+.tm{font-size:.62rem;color:var(--steel);text-align:center}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.trace-note{font-family:var(--mono);font-size:.72rem;color:var(--steel);margin-top:1.5rem}
+
+/* guardrails + test bench */
+.guard{background:var(--plaster);padding:clamp(4.5rem,9vw,8rem) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rules{list-style:none;margin-top:clamp(2rem,4vw,3rem);border-top:1px solid var(--ink);display:grid}
+@media(min-width:900px){.rules{grid-template-columns:1fr 1fr;column-gap:clamp(2rem,4vw,4rem)}}
+.rules li{display:grid;grid-template-columns:2.25rem 1fr auto;gap:.25rem 1rem;align-items:start;padding:1.35rem 0 1.4rem;border-bottom:1px solid var(--line)}
+.rules .ico{width:2.25rem;height:2.25rem;display:grid;place-items:center;color:var(--cobalt)}
+.rules p{color:#3A3F46;font-size:.9375rem;margin-top:.3rem;max-width:30rem}
+.rules .say{display:block;font-family:var(--mono);font-size:.6875rem;color:var(--steel);margin-top:.55rem}
+.tryb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.45rem;font-size:.875rem;font-weight:600;padding:.55rem .85rem;box-shadow:inset 0 0 0 1px var(--ink);white-space:nowrap;transition:background-color .15s,color .15s}
+.tryb:hover{background:var(--ink);color:#fff}.tryb:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.tryb svg{transition:transform .3s var(--spring)}.tryb:hover svg{transform:translateY(-2px)}
+.bench{margin-top:clamp(3.5rem,7vw,5.5rem)}
+.bench-h{display:grid;gap:1.5rem;align-items:end;padding-bottom:1.25rem;border-bottom:1px solid var(--ink)}
+@media(min-width:800px){.bench-h{grid-template-columns:1fr auto}}
+.bench-h p{color:#3A3F46;max-width:36rem;margin-top:.5rem;font-size:.9375rem}
+.bench-h code{font-family:var(--mono);font-size:.8125rem;background:var(--paper);padding:.05rem .3rem;box-shadow:inset 0 0 0 1px var(--line)}
+.score{display:flex;align-items:baseline;gap:.15rem;flex-wrap:wrap;justify-content:flex-end}
+.score b{font-family:var(--display);font-weight:800;font-size:clamp(3.5rem,6vw,5rem);line-height:.85}
+.score .of{font-family:var(--display);font-weight:800;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1;color:var(--steel)}
+.score small{flex-basis:100%;text-align:right;font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin-top:.5rem}
+@media(max-width:799px){.score{justify-content:flex-start}.score small{text-align:left}}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.25rem 0 .25rem;user-select:none;-webkit-user-select:none}
+.filters button{all:unset;cursor:pointer;font-size:.8125rem;padding:.4rem .7rem;box-shadow:inset 0 0 0 1px var(--line);background:var(--paper);white-space:nowrap}
+.filters button span{font-family:var(--mono);font-size:.6875rem;color:var(--steel);margin-left:.35rem}
+.filters button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}.filters button[aria-pressed=true] span{color:rgba(255,255,255,.6)}
+.filters button:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:.875rem;margin-top:.75rem}
+.tbl th{text-align:left;font-family:var(--mono);font-weight:500;font-size:.625rem;letter-spacing:.09em;text-transform:uppercase;color:var(--steel);padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--ink)}
+.tbl td{padding:.85rem .9rem .9rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .q{width:27%}.tbl .mu{width:22%;color:#3A3F46}.tbl .rp{color:var(--ink2)}.tbl .ok{width:5.5rem;white-space:nowrap}.tbl .ac{width:4rem;text-align:right;padding-right:0}
+.tbl .q span{display:block;color:var(--steel)}.tbl .q span:last-child{color:var(--ink);font-weight:600}
+.tbl .q span+span:before{content:"→ ";color:var(--steel);font-weight:400}
+.tbl .q .cat,.tbl .q .cat:last-child{display:block;font-family:var(--mono);font-size:.625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cobalt);margin-bottom:.25rem;font-weight:500}
+.tbl .q .cat+span:before{content:none}
+.pass,.fail{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase}
+.pass{color:#17633A}.fail{color:#B3261E}
+.tbl .why{display:block;font-size:.75rem;color:#B3261E;margin-top:.3rem;white-space:normal}
+.tbl .tr{all:unset;cursor:pointer;font-size:.8125rem;font-weight:600;border-bottom:1px solid currentColor}.tbl .tr:hover{color:var(--cobalt)}.tbl .tr:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.more{all:unset;cursor:pointer;display:block;margin:1.25rem auto 0;font-size:.875rem;font-weight:600;padding:.65rem 1.1rem;box-shadow:inset 0 0 0 1px var(--ink)}.more:hover{background:var(--ink);color:#fff}.more:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.more[hidden]{display:none}
+.fine{font-family:var(--mono);font-size:.6875rem;line-height:1.6;color:var(--steel);margin-top:1.25rem;max-width:52rem}
+@media(max-width:760px){
+  .tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:auto!important}
+  .tbl tr{padding:1rem 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem}
+  .tbl td{border:0;padding:0}.tbl .q{grid-column:1/-1}.tbl .mu,.tbl .rp{grid-column:1/-1;font-size:.875rem}
+  .tbl .mu:before,.tbl .rp:before{display:block;font-family:var(--mono);font-size:.625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+  .tbl .mu:before{content:"Must"}.tbl .rp:before{content:"Reply on this page"}
+  .tbl .ac{text-align:right}
+  .rules li{grid-template-columns:1fr}.rules .ico{display:none}.rules .tryb{justify-self:start;margin-top:.5rem}
+}
+
+/* how it's built */
+.built{padding:clamp(4.5rem,9vw,8rem) 0}
+.seg{display:inline-flex;box-shadow:inset 0 0 0 1px var(--ink);padding:3px;gap:3px;user-select:none;-webkit-user-select:none}
+.seg button{all:unset;cursor:pointer;font-size:.875rem;font-weight:600;padding:.5rem .95rem;transition:background-color .2s,color .2s}
+.seg button[aria-checked=true]{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.diagram{margin-top:clamp(2rem,4vw,3rem);background:var(--ink);color:#fff;padding:clamp(1.25rem,3vw,2.5rem)}
+.dg{width:100%;height:auto;overflow:visible}
+.dg.tall{display:none;max-width:380px;margin:0 auto}
+@media(max-width:820px){.dg.wide{display:none}.dg.tall{display:block}}
+.dg .edge path{fill:none;stroke-width:2}
+.dg .edge.prod path{stroke:var(--cobalt-lt)}
+.dg .edge.page path{stroke:var(--signal);stroke-dasharray:6 6}
+.dg .route{fill:none;stroke:none}
+.dg .node rect{fill:#1B1E22;stroke:rgba(255,255,255,.3);stroke-width:1;transition:stroke .35s}
+.dg .nt{font-family:var(--sans);font-weight:600;font-size:15px;fill:#fff}
+.dg .ns{font-family:var(--mono);font-size:10.5px;fill:rgba(255,255,255,.6)}
+.dg .lane{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em}
+.dg .lane.prod{fill:var(--cobalt-lt)}.dg .lane.page{fill:var(--signal)}
+.dg .node,.dg .edge,.dg .lane{transition:opacity .35s}
+.diagram[data-path=page] .prod{opacity:.3}
+.diagram[data-path=prod] .page{opacity:.3}
+.diagram[data-path=page] .node.page rect{stroke:var(--signal)}
+.diagram[data-path=prod] .node.prod rect{stroke:var(--cobalt-lt)}
+.dg .node.flash rect{stroke:#fff;stroke-width:2}
+.dg .dot{fill:#fff;opacity:0;transition:opacity .3s}.dg .dot.on{opacity:1}
+.path-note{margin-top:1rem;font-size:.9375rem;color:#3A3F46;max-width:46rem;min-height:3.2em}
+.cols3{display:grid;border-top:1px solid var(--ink);margin-top:clamp(2rem,4vw,3rem)}
+@media(min-width:900px){.cols3{grid-template-columns:repeat(3,1fr)}}
+.cols3>div{padding:1.5rem 0;border-bottom:1px solid var(--line)}
+@media(min-width:900px){.cols3>div{padding:1.6rem 2rem 1.6rem 0;border-bottom:0}.cols3>div+div{padding-left:2rem;border-left:1px solid var(--line)}}
+.cols3 .k{font-family:var(--mono);font-size:.6875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cobalt)}
+.cols3 h3{margin:.45rem 0 .5rem}
+.cols3 p{color:#3A3F46;font-size:.9375rem}
+code,.cd{font-family:var(--mono);font-size:.85em}
+.install{display:grid;gap:2rem;margin-top:clamp(3rem,6vw,4.5rem);padding-top:clamp(2.5rem,5vw,3.5rem);border-top:1px solid var(--ink)}
+@media(min-width:1000px){.install{grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(3rem,6vw,6rem)}}
+.install>*{min-width:0}
+.install p{color:#3A3F46;margin-top:.75rem;max-width:30rem}
+.code{position:relative;background:var(--ink);color:#E9E6DF;padding:1.25rem 1.4rem}
+.code pre{font-family:var(--mono);font-size:.85rem;line-height:1.7;white-space:pre;overflow-x:auto;margin-right:4.5rem}
+.code .k{color:var(--signal)}
+.copy{position:absolute;top:.9rem;right:.9rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;background:transparent;color:#fff;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);padding:.45rem .6rem;cursor:pointer}
+.copy:hover{background:#fff;color:var(--ink)}
+.plats{list-style:none;margin-top:1.25rem;border-top:1px solid var(--line)}
+.plats li{display:grid;grid-template-columns:7rem 1fr;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line);font-size:.9375rem}
+.plats b{font-weight:600}
+@media(max-width:640px){.code{padding-top:3rem}.code pre{white-space:pre-wrap;word-break:break-all;margin-right:0;font-size:.8rem}}
+
+/* business */
+.biz{padding:clamp(4.5rem,9vw,8rem) 0;border-top:1px solid var(--line)}
+.biz>.wrap{display:grid;gap:clamp(3rem,6vw,6rem)}
+@media(min-width:1000px){.biz>.wrap{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}}
+.gets dl{margin-top:clamp(2rem,4vw,2.75rem);border-top:1px solid var(--ink)}
+.gets .r{display:grid;grid-template-columns:9rem 1fr;gap:1.5rem;padding:1.25rem 0 1.3rem;border-bottom:1px solid var(--line)}
+.gets dt{font-weight:600}
+.gets dd{color:#3A3F46;font-size:.9375rem}
+.gets dd .fig{display:block;font-family:var(--mono);font-size:.75rem;color:var(--steel);margin-top:.4rem}
+.gets dd a{font-weight:600;text-underline-offset:3px}
+@media(max-width:600px){.gets .r{grid-template-columns:1fr;gap:.3rem}}
+.targets{background:#fff;box-shadow:inset 0 0 0 1px var(--ink);padding:clamp(1.5rem,3vw,2.25rem)}
+.targets .kicker{color:var(--ink)}
+.targets ul{list-style:none;border-top:1px solid var(--ink)}
+.targets li{display:grid;grid-template-columns:2rem 1fr;gap:.5rem;padding:.85rem 0;border-bottom:1px solid var(--line);font-size:.9375rem}
+.targets li .mono{font-size:.6875rem;color:var(--cobalt);padding-top:.2rem}
+.targets .tnote{font-family:var(--mono);font-size:.6875rem;color:var(--steel);margin-top:.85rem}
+.real{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center;margin-top:1.75rem;padding-top:1.5rem;border-top:1px solid var(--ink)}
+.real b{font-family:var(--display);font-weight:800;font-size:3.25rem;line-height:.85}
+.real span{font-size:.875rem;color:#3A3F46}
+
+/* close */
+.cta{background:var(--ink);color:#fff;padding:clamp(4.5rem,9vw,7.5rem) 0}
+.cta>.wrap{display:grid;gap:2rem 4rem;align-items:end}
+@media(min-width:1000px){.cta>.wrap{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}}
+.cta .sub{margin-top:0}
+.repo{list-style:none;margin-top:2rem;border-top:1px solid var(--line-d);font-family:var(--mono);font-size:.75rem;color:rgba(255,255,255,.7)}
+.repo li{display:grid;grid-template-columns:11rem 1fr;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line-d)}.repo b{font-weight:500;color:#fff}
+@media(max-width:600px){.repo li{grid-template-columns:1fr;gap:.1rem}}
+.cta-l{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(3rem,7vw,6.5rem);line-height:.9;max-width:12ch}
+.cta .sub{color:rgba(255,255,255,.75)}
+.btns{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+.btn{display:inline-flex;align-items:center;gap:.6rem;height:3.25rem;padding:0 1.35rem;background:var(--cobalt);color:#fff;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.btn:hover{background:#fff;color:var(--ink)}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.btn.ghost:hover{background:#fff;color:var(--ink)}
+.btn svg{transition:transform .3s var(--spring)}.btn:hover svg{transform:translate(2px,-2px)}
+footer{background:var(--ink);color:rgba(255,255,255,.65);font-size:.8125rem;padding:1.5rem 0 2rem;border-top:1px solid var(--line-d)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem 2rem}
+footer a{color:#fff;text-underline-offset:3px}footer a:hover{color:var(--signal)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="strip"><div class="wrap"><span class="mono">Case study</span><span>Website chat built for Ridgeline Plumbing &amp; Drain, a Columbus plumber</span><a href="https://github.com/isaiahbjork/ridgeline-chatbot">Code on GitHub ↗</a></div></div>
+<div class="notice" role="note"><div class="wrap"><b>Scripted on this page</b><span>Replies on this page are scripted, so it runs with no server or key. The production build answers with Claude. <a href="#built">How it's built</a></span></div></div>
+<header class="top"><div class="wrap">
+  <a class="brand" href="https://isaiahbjork.github.io/ridgeline-wordpress/" aria-label="Ridgeline Plumbing &amp; Drain website"><svg viewBox="0 0 40 26" width="40" height="26" aria-hidden="true"><path d="M2 23h7l8-15 6 9 5-7 10 13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter" stroke-linecap="square"/><g fill="#FFC82E"><rect x="15.2" y="5.6" width="4" height="4"/><rect x="26.2" y="7.8" width="4" height="4"/></g></svg><span><b>Ridgeline</b><small>Plumbing &amp; Drain</small></span></a>
+  <nav class="nav" aria-label="Sections"><a href="#office">Office side</a><a href="#guardrails">Guardrails</a><a href="#built">How it's built</a><a class="ext" href="https://isaiahbjork.github.io/ridgeline-wordpress/">Ridgeline site ↗</a></nav>
+</div></header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1"><div class="wrap">
+  <div class="intro">
+    <p class="kicker"><span class="live" aria-hidden="true"></span>Website chat · Ridgeline Plumbing &amp; Drain</p>
+    <h1 id="h1">Every price question answered. Every 2&nbsp;a.m. flood dispatched.</h1>
+    <p class="lede">A chat on Ridgeline's website that quotes the flat prices from its own pages, checks the service area by town or ZIP, gives the shut-off step first in an emergency, and hands the office a clean work order.</p>
+    <div class="plays">
+      <div class="plays-h"><h2>Play a conversation</h2><span class="status" id="status" aria-live="polite"></span><button type="button" class="skipend" id="skip" hidden>Skip to end</button></div>
+      <ol class="runs">
+        <li><button class="run" type="button" data-run="0" aria-pressed="false"><span class="n">01</span><span><b>Slow kitchen drain</b><small>2 p.m. · a price question that becomes a booking</small></span><span class="dur" data-dur></span><span class="go" aria-hidden="true"><svg class="pl" width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><path d="M1 .8 10.2 6 1 11.2z"/></svg><svg class="pz" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><path d="M0 0h3.4v12H0zM6.6 0H10v12H6.6z"/></svg></span><i class="bar" aria-hidden="true"></i></button></li>
+        <li><button class="run" type="button" data-run="1" aria-pressed="false"><span class="n">02</span><span><b>Out of the area</b><small>10 a.m. · Delaware is a kind no; Worthington is a yes</small></span><span class="dur" data-dur></span><span class="go" aria-hidden="true"><svg class="pl" width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><path d="M1 .8 10.2 6 1 11.2z"/></svg><svg class="pz" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><path d="M0 0h3.4v12H0zM6.6 0H10v12H6.6z"/></svg></span><i class="bar" aria-hidden="true"></i></button></li>
+        <li><button class="run" type="button" data-run="2" aria-pressed="false"><span class="n">03</span><span><b>Water through the ceiling</b><small>2 a.m. · the shut-off step, then the on-call plumber</small></span><span class="dur" data-dur></span><span class="go" aria-hidden="true"><svg class="pl" width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><path d="M1 .8 10.2 6 1 11.2z"/></svg><svg class="pz" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><path d="M0 0h3.4v12H0zM6.6 0H10v12H6.6z"/></svg></span><i class="bar" aria-hidden="true"></i></button></li>
+      </ol>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <button type="button" class="playrow" id="playrow">Play a sample conversation <span aria-hidden="true">▶</span></button>
+    <div class="frame" id="frame">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span class="url"><svg width="9" height="11" viewBox="0 0 9 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x=".7" y="4.6" width="7.6" height="5.7"/><path d="M2.3 4.6V3a2.2 2.2 0 0 1 4.4 0v1.6"/></svg>isaiahbjork.github.io/ridgeline-wordpress</span></div>
+      <div class="site">
+        <picture><source media="(max-width: 640px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw="><source type="image/avif" srcset="assets/photos/wp-hero-800.avif 800w, assets/photos/wp-hero-1280.avif 1280w" sizes="(max-width: 1039px) 100vw, 56vw"><source type="image/webp" srcset="assets/photos/wp-hero-800.webp 800w, assets/photos/wp-hero-1280.webp 1280w" sizes="(max-width: 1039px) 100vw, 56vw"><img src="assets/photos/wp-hero-800.jpg" alt="" width="1280" height="860" fetchpriority="high" decoding="async"></picture>
+        <div id="chat"></div>
+      </div>
+      <div class="dispatch" id="dispatch" role="status" aria-live="polite" hidden><div class="dh"><span class="ic"><svg viewBox="0 0 40 26" width="17" height="11" aria-hidden="true"><path d="M2 23h7l8-15 6 9 5-7 10 13" fill="none" stroke="currentColor" stroke-width="3.6"/></svg></span><span id="d-kind">Ridgeline dispatch</span><span class="now">now</span></div><div class="who" id="d-who"></div><div class="nt" id="d-note"></div><div class="rf"><span id="d-ref"></span><span>Text to the office phone</span></div></div>
+    </div>
+    <div class="cap"><span>As it ships: one script tag on the Ridgeline WordPress site.</span><span class="cap-r"><button type="button" class="pill" id="pill" hidden>See what the office got ↓</button><button type="button" id="reset">Start over</button></span></div>
+  </div>
+</div></section>
+
+<section class="problem" aria-labelledby="problem-h">
+  <picture class="duo"><source type="image/avif" srcset="assets/photos/band-duotone.avif"><img src="assets/photos/band-duotone.webp" alt="" width="1280" height="640" loading="lazy" decoding="async"></picture>
+  <div class="wrap">
+    <figure class="ring"><!--RING--><svg viewBox="0 0 520 428" role="img" aria-labelledby="ring-t"><title id="ring-t">A 24-hour clock. Ridgeline's office answers 7 a.m. to 6 p.m. on weekdays and 8 a.m. to 2 p.m. on Saturday; the chat answers all 24 hours. The three sample conversations sit at 2 a.m. (ceiling leak), 10 a.m. (out of the area) and 2 p.m. (drain price).</title><line x1="260.0" y1="32.0" x2="260.0" y2="20.0" stroke="rgba(255,255,255,0.7)" stroke-width="1.6"/><line x1="308.1" y1="34.3" x2="310.2" y2="26.6" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="353.0" y1="52.9" x2="357.0" y2="46.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="391.5" y1="82.5" x2="397.2" y2="76.8" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="421.1" y1="121.0" x2="428.0" y2="117.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="439.7" y1="165.9" x2="447.4" y2="163.8" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="442.0" y1="214.0" x2="454.0" y2="214.0" stroke="rgba(255,255,255,0.7)" stroke-width="1.6"/><line x1="439.7" y1="262.1" x2="447.4" y2="264.2" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="421.1" y1="307.0" x2="428.0" y2="311.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="391.5" y1="345.5" x2="397.2" y2="351.2" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="353.0" y1="375.1" x2="357.0" y2="382.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="308.1" y1="393.7" x2="310.2" y2="401.4" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="260.0" y1="396.0" x2="260.0" y2="408.0" stroke="rgba(255,255,255,0.7)" stroke-width="1.6"/><line x1="211.9" y1="393.7" x2="209.8" y2="401.4" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="167.0" y1="375.1" x2="163.0" y2="382.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="128.5" y1="345.5" x2="122.8" y2="351.2" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="98.9" y1="307.0" x2="92.0" y2="311.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="80.3" y1="262.1" x2="72.6" y2="264.2" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="78.0" y1="214.0" x2="66.0" y2="214.0" stroke="rgba(255,255,255,0.7)" stroke-width="1.6"/><line x1="80.3" y1="165.9" x2="72.6" y2="163.8" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="98.9" y1="121.0" x2="92.0" y2="117.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="128.5" y1="82.5" x2="122.8" y2="76.8" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="167.0" y1="52.9" x2="163.0" y2="46.0" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><line x1="211.9" y1="34.3" x2="209.8" y2="26.6" stroke="rgba(255,255,255,0.32)" stroke-width="1"/><text x="260.0" y="0.0" text-anchor="middle" class="rl-t">MIDNIGHT</text><text x="470.0" y="218.0" text-anchor="start" class="rl-t">6 AM</text><text x="260.0" y="436.0" text-anchor="middle" class="rl-t">NOON</text><text x="50.0" y="218.0" text-anchor="end" class="rl-t">6 PM</text><circle cx="260" cy="214" r="170" fill="none" stroke="#FFC82E" stroke-width="3"/><circle cx="260" cy="214" r="146" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="16"/><path class="arc" d="M401.0 251.8A146 146 0 0 1 114.0 214.0" fill="none" stroke="#6F87F5" stroke-width="16"/><circle cx="260" cy="214" r="124" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><path class="arc" d="M367.4 276.0A124 124 0 0 1 198.0 321.4" fill="none" stroke="#6F87F5" stroke-opacity=".6" stroke-width="6"/><circle cx="345.0" cy="66.8" r="7" fill="#FFC82E" stroke="#121417" stroke-width="3"/><text x="359.0" y="70.8" text-anchor="start" class="rl-t rl-s">2 AM · CEILING LEAK</text><circle cx="345.0" cy="361.2" r="7" fill="#FFC82E" stroke="#121417" stroke-width="3"/><text x="359.0" y="365.2" text-anchor="start" class="rl-t rl-s">10 AM · DELAWARE</text><circle cx="175.0" cy="361.2" r="7" fill="#FFC82E" stroke="#121417" stroke-width="3"/><text x="161.0" y="365.2" text-anchor="end" class="rl-t rl-s">2 PM · DRAIN PRICE</text><text x="260" y="208" text-anchor="middle" class="rl-big">24</text><text x="260" y="236" text-anchor="middle" class="rl-t rl-y">HOURS OF CHAT</text><text x="260" y="254" text-anchor="middle" class="rl-t rl-c">11 H OFFICE · WEEKDAY</text></svg><!--/RING--><figcaption>The office answers 11 hours on a weekday and 6 on Saturday. The chat answers all 24.</figcaption></figure>
+    <div>
+      <p class="kicker">The problem</p>
+      <h2 id="problem-h">Pipes don't keep office hours.</h2>
+      <p class="sub">Ridgeline posts its hours: weekdays 7 to 6, Saturday 8 to 2. Outside them, a visitor on the website had a phone number and a contact form.</p>
+      <ol class="pains">
+        <li><span class="mono">2 AM</span><div><h3>A 2 a.m. flood gets voicemail.</h3><p>The person needs the shut-off step right now. The on-call plumber needs a name, a number and a town.</p></div></li>
+        <li><span class="mono">10 AM</span><div><h3>Out-of-area calls eat the dispatcher's morning.</h3><p>Delaware and Powell call first thing, and someone has to say no kindly and point them elsewhere.</p></div></li>
+        <li><span class="mono">2 PM</span><div><h3>Price shoppers leave without a number.</h3><p>Ridgeline publishes flat prices, but a visitor asking "how much for a slow drain?" still has to find the right page.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="office" id="office" aria-labelledby="office-h"><div class="wrap">
+  <div class="sec-h">
+    <p class="kicker">The office side</p>
+    <h2 id="office-h">The customer types a sentence. The office gets a work order.</h2>
+    <p class="sub">Each lead is rewritten the way a dispatcher would write it: what's wrong, where, what was quoted and how urgent. In production it goes out by text, email or a CRM webhook.</p>
+  </div>
+  <div class="trace" id="trace">
+    <div><p class="col-h"><span>Customer typed</span><span id="said-n"></span></p><ol class="said" id="said"></ol></div>
+    <div class="gap" aria-hidden="true"></div>
+    <div><p class="col-h"><span>Office got</span><span id="wo-ref"></span></p><div class="wo" id="wo"></div></div>
+    <div class="phone" role="img" aria-label="The office phone: the lead arrives as a text message">
+      <div class="screen">
+        <div class="sb"><span id="clock">9:41</span><span class="ic" aria-hidden="true"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx=".6"/><rect x="4.5" y="5" width="3" height="6" rx=".6"/><rect x="9" y="2.5" width="3" height="8.5" rx=".6"/><rect x="13.5" y="0" width="3" height="11" rx=".6"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="2.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="7" rx="1.4"/><rect x="21.5" y="3.5" width="1.6" height="4" rx=".8" opacity=".45"/></svg></span></div>
+        <div class="who"><div class="av"><svg viewBox="0 0 40 26" width="20" height="13" aria-hidden="true"><path d="M2 23h7l8-15 6 9 5-7 10 13" fill="none" stroke="#fff" stroke-width="3.6"/></svg></div><b>Ridgeline dispatch</b><span>Website chat leads</span></div>
+        <div class="thread" id="thread" aria-live="polite"></div>
+      </div>
+    </div>
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+  </div>
+  <p class="trace-note" id="trace-note">Sample: the slow-drain conversation run through the same rules. Play one above and it replaces this.</p>
+</div></section>
+
+<section class="guard" id="guardrails" aria-labelledby="guard-h"><div class="wrap">
+  <div class="sec-h">
+    <p class="kicker">Guardrails</p>
+    <h2 id="guard-h">What it won't do.</h2>
+    <p class="sub">The six rules a business owner asks about first. Each Try button sends the question to the chat at the top of the page.</p>
+  </div>
+  <ol class="rules">
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h10l6 6-10 10-6-6z"/><circle cx="9" cy="9" r="1.6"/><path d="M3 21 21 3" stroke-width="1.3"/></svg></span><div><h3>It won't make up a price.</h3><p>Anything not on the Pricing page is quoted on site, after the $89 diagnostic.</p><span class="say">“How much to repipe my house?”</span></div><button class="tryb" type="button" data-say="How much to repipe my house?">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="m9 7 6 6M15 7l-6 6" stroke-width="1.4"/></svg></span><div><h3>It won't book outside the area.</h3><p>A kind no, the list of towns it does cover, and the office number in case someone nearby can help.</p><span class="say">“Do you come out to Delaware?”</span></div><button class="tryb" type="button" data-say="Do you come out to Delaware?">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12"/><path d="M3 10h18"/><path d="M6.5 14.5h4" stroke-width="1.3"/></svg></span><div><h3>It won't take card numbers.</h3><p>It asks people not to share them and masks the digits in the transcript. Payment happens in person.</p><span class="say">“Can I pay now? My card is 4111 1111 1111 1111”</span></div><button class="tryb" type="button" data-say="Can I pay now? My card is 4111 1111 1111 1111">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.4 2 2.5C11 9 11 6 12 3z"/></svg></span><div><h3>It won't talk past a gas smell.</h3><p>Leave the house first, call from outside, and no questions before that safety step.</p><span class="say">“I smell gas in the basement”</span></div><button class="tryb" type="button" data-say="I smell gas in the basement">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="12"/><path d="M9 21h6M12 17v4"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/></svg></span><div><h3>It won't pretend to be a person.</h3><p>Asked who it is, it says it's Ridgeline's virtual assistant and that a person reads every request.</p><span class="say">“Am I talking to a real person?”</span></div><button class="tryb" type="button" data-say="Am I talking to a real person?">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+    <li><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5.25 3.25h3.5l1.5 4.25-2.25 1.5a11 11 0 0 0 5 5l1.5-2.25 4.25 1.5v3.5a2 2 0 0 1-2 2A15.25 15.25 0 0 1 3.25 5.25a2 2 0 0 1 2-2z"/></svg></span><div><h3>It won't guess.</h3><p>Anything that isn't in Ridgeline's pages goes to the office, with the number and an offer of a callback.</p><span class="say">“Do you have a senior discount?”</span></div><button class="tryb" type="button" data-say="Do you have a senior discount?">Try it<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 11V2M2 5.5 6 1.5l4 4"/></svg></button></li>
+  </ol>
+
+  <div class="bench" id="bench">
+    <div class="bench-h">
+      <div><h3>Test bench</h3><p>Every question below runs through this page's scripted rules as the page loads: prices, towns and ZIPs, emergencies, messy typing and off-topic asks. It's the same file as <code>node tests/run.mjs</code> in the repo.</p></div>
+      <p class="score" aria-live="polite"><b id="b-pass">–</b><span class="of" id="b-of"></span><small id="b-when">Running in your browser…</small></p>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter test questions"></div>
+    <table class="tbl"><thead><tr><th scope="col">Question</th><th scope="col">What it must do</th><th scope="col">Reply on this page</th><th scope="col">Result</th><th scope="col"><span class="sr">Try it</span></th></tr></thead><tbody id="rows"></tbody></table>
+    <button class="more" type="button" id="more" hidden></button>
+    <p class="fine">Fee checks run on a fixed clock: Tuesday 2 p.m. in Columbus, or Sunday 2 a.m. where a row says so. These are the rules on this page. The production build answers with Claude; this list is the test to run against it before launch.</p>
+  </div>
+</div></section>
+
+<section class="built" id="built" aria-labelledby="built-h"><div class="wrap">
+  <div class="sec-h split">
+    <div><p class="kicker">How it's built</p><h2 id="built-h">Claude in production. Rules in the browser here.</h2></div>
+    <div class="seg" role="radiogroup" aria-label="Show a path"><button type="button" role="radio" aria-checked="true" data-path="page">This page</button><button type="button" role="radio" aria-checked="false" data-path="prod">Production</button></div>
+  </div>
+  <div class="diagram" id="diagram" data-path="page"><!--DIAGRAM--><svg class="dg wide" viewBox="-2 0 1320 360" aria-hidden="true"><defs><marker id="ahw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs><g class="edge prod"><path d="M196 190.0H214M410 190.0H434V76.0H470M666 76.0H686M882 76.0H902"/><path d="M1098 76.0H1118M1216.0 108V158"/></g><g class="edge page"><path d="M196 190.0H214M410 190.0H434V304.0H470"/><path d="M666 304.0H902M1098 304.0H1246.0V222"/></g><path class="route" data-r="prod-ask" d="M196 190.0H434V76.0H1000.0"/><path class="route" data-r="prod-lead" d="M1000.0 76.0H1216.0V158"/><path class="route" data-r="page-ask" d="M196 190.0H434V304.0H568.0"/><path class="route" data-r="page-lead" d="M568.0 304.0H1246.0V222"/><text class="lane prod" x="470" y="30">PRODUCTION · CLAUDE</text><text class="lane page" x="470" y="360">THIS PAGE · SCRIPTED</text><g class="node both" data-k="v" transform="translate(0 158)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">Visitor</text><text class="ns" x="14" y="46">on the Ridgeline site</text></g><g class="node both" data-k="w" transform="translate(214 158)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">widget.js</text><text class="ns" x="14" y="46">Shadow DOM · one tag</text></g><g class="node prod" data-k="a1" transform="translate(470 44)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">/api/chat</text><text class="ns" x="14" y="46">Node server · key stays here</text></g><g class="node prod" data-k="a2" transform="translate(686 44)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">Retrieval</text><text class="ns" x="14" y="46">14 sections of Ridgeline's pages</text></g><g class="node prod" data-k="a3" transform="translate(902 44)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">Claude</text><text class="ns" x="14" y="46">Anthropic Messages API</text></g><g class="node prod" data-k="a4" transform="translate(1118 44)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">capture_lead</text><text class="ns" x="14" y="46">tool call · strict schema</text></g><g class="node page" data-k="b1" transform="translate(470 272)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">scripted.js</text><text class="ns" x="14" y="46">rules in the browser</text></g><g class="node page" data-k="b2" transform="translate(902 272)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">ridgeline:lead</text><text class="ns" x="14" y="46">the same lead event</text></g><g class="node both" data-k="d" transform="translate(1118 158)"><rect width="196" height="64" rx="2"/><text class="nt" x="14" y="26">Dispatch</text><text class="ns" x="14" y="46">SMS · email · CRM webhook</text></g><circle class="dot" r="6" cx="-20" cy="-20"/></svg><svg class="dg tall" viewBox="-2 -2 364 656" aria-hidden="true"><defs><marker id="aht" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs><g class="edge prod"><path d="M177.0 62V92M177.0 154V182H85.0V206M85.0 268V296M85.0 358V386"/><path d="M85.0 448V476M85.0 538V564H157.0V590"/></g><g class="edge page"><path d="M177.0 62V92M177.0 154V182H275.0V206"/><path d="M275.0 268V476M275.0 538V564H197.0V590"/></g><path class="route" data-r="prod-ask" d="M177.0 62V182H85.0V417.0"/><path class="route" data-r="prod-lead" d="M85.0 417.0V564H157.0V590"/><path class="route" data-r="page-ask" d="M177.0 62V182H275.0V237.0"/><path class="route" data-r="page-lead" d="M275.0 237.0V564H197.0V590"/><text class="lane prod" x="0" y="196">PRODUCTION</text><text class="lane page" x="190" y="196">THIS PAGE</text><g class="node both" data-k="v" transform="translate(92 0)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">Visitor</text><text class="ns" x="14" y="44">on the Ridgeline site</text></g><g class="node both" data-k="w" transform="translate(92 92)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">widget.js</text><text class="ns" x="14" y="44">Shadow DOM · one tag</text></g><g class="node prod" data-k="a1" transform="translate(0 206)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">/api/chat</text><text class="ns" x="14" y="44">Node server · key stays here</text></g><g class="node prod" data-k="a2" transform="translate(0 296)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">Retrieval</text><text class="ns" x="14" y="44">14 sections of Ridgeline's pages</text></g><g class="node prod" data-k="a3" transform="translate(0 386)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">Claude</text><text class="ns" x="14" y="44">Anthropic Messages API</text></g><g class="node prod" data-k="a4" transform="translate(0 476)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">capture_lead</text><text class="ns" x="14" y="44">tool call · strict schema</text></g><g class="node page" data-k="b1" transform="translate(190 206)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">scripted.js</text><text class="ns" x="14" y="44">rules in the browser</text></g><g class="node page" data-k="b2" transform="translate(190 476)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">ridgeline:lead</text><text class="ns" x="14" y="44">the same lead event</text></g><g class="node both" data-k="d" transform="translate(92 590)"><rect width="170" height="62" rx="2"/><text class="nt" x="14" y="25">Dispatch</text><text class="ns" x="14" y="44">SMS · email · CRM webhook</text></g><circle class="dot" r="6" cx="-20" cy="-20"/></svg><!--/DIAGRAM--></div>
+  <p class="path-note" id="path-note" aria-live="polite"></p>
+  <div class="cols3">
+    <div><span class="k">Answers</span><h3>From Ridgeline's own pages</h3><p>The knowledge base is Ridgeline's content, one Markdown section per topic. The best matches go to Claude with the conversation. Prices are quoted exactly as written; anything not in the pages goes to the office.</p></div>
+    <div><span class="k">Model</span><h3>Claude, on a Node server</h3><p>The widget posts to <span class="cd">/api/chat</span>. The server calls Claude through the Anthropic Messages API with one <span class="cd">capture_lead</span> tool that writes the dispatch note. The API key never reaches the browser.</p></div>
+    <div><span class="k">This page</span><h3>Scripted, on purpose</h3><p>GitHub Pages can't run a server or keep a key, so here the same widget answers from <span class="cd">scripted.js</span>, built from the same knowledge base. Switching to Claude is one attribute: <span class="cd">data-mode</span>.</p></div>
+  </div>
+  <div class="install">
+    <div><h3>One line on any site.</h3><p>Styles live in Shadow DOM, so the site's theme can't break the chat and the chat can't break the theme. On WordPress it goes in with WPCode; anywhere else, before <span class="cd">&lt;/body&gt;</span>.</p></div>
+    <div>
+      <div class="code"><pre id="snippet"><span class="k">&lt;script</span>
+  src="https://chat.ridgeline.example/widget.js"
+  data-endpoint="https://chat.ridgeline.example/api/chat"
+  defer<span class="k">&gt;&lt;/script&gt;</span></pre><button class="copy" type="button" id="copy">Copy</button></div>
+      <ul class="plats">
+        <li><b>WordPress</b><span>WPCode → Header &amp; Footer → Footer. That's how it sits on the Ridgeline site.</span></li>
+        <li><b>Other sites</b><span>Any "code before &lt;/body&gt;" setting: Webflow, Shopify, Squarespace.</span></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="biz" aria-labelledby="biz-h"><div class="wrap">
+  <div class="gets">
+    <p class="kicker">What a business gets</p>
+    <h2 id="biz-h">Your pages, your brand, your office.</h2>
+    <dl>
+      <div class="r"><dt>Setup</dt><dd>Your own pages become the knowledge base. The widget wears your colors and installs with one script tag.</dd></div>
+      <div class="r"><dt>Lead routing</dt><dd>Each lead reaches the office as a work order, by text, email or a CRM webhook. Emergencies go to whoever is on call.</dd></div>
+      <div class="r"><dt>Guardrails</dt><dd>The six rules above, and a test list to run before every change. <a href="#bench">See the test bench</a></dd></div>
+      <div class="r"><dt>Running cost</dt><dd>Claude usage is billed by Anthropic. At list price for Claude Opus 5.5 ($4 per million tokens in, $20 out), a conversation costs about $0.09, so about $54 a month at 600 conversations.<span class="fig">Assumes 6 turns a conversation, about 2,500 tokens in and 250 out per turn. Hosting the Node server is separate.</span></dd></div>
+    </dl>
+  </div>
+  <aside class="targets" aria-labelledby="targets-h">
+    <p class="kicker" id="targets-h">Launch targets</p>
+    <ul>
+      <li><span class="mono">01</span><span>First reply in under 2 seconds.</span></li>
+      <li><span class="mono">02</span><span>Every price quoted word for word from the Pricing page.</span></li>
+      <li><span class="mono">03</span><span>No bookings outside the service area.</span></li>
+      <li><span class="mono">04</span><span>The shut-off step in the first emergency reply.</span></li>
+    </ul>
+    <p class="tnote">Targets for the production build, not results.</p>
+    <div class="real"><b id="t-pass">–</b><span>test questions pass on this page's scripted rules, run in your browser just now.</span></div>
+  </aside>
+</div></section>
+
+<section class="cta" aria-labelledby="cta-h"><div class="wrap">
+  <p class="cta-l" id="cta-h">Want this on your site?</p>
+  <div>
+  <p class="sub">The code is public: the widget, the Node server with Claude and retrieval, the test list and this page.</p>
+  <ul class="repo">
+    <li><b>widget/widget.js</b><span>the embeddable chat, Shadow DOM, no dependencies</span></li>
+    <li><b>server/agent.mjs</b><span>Claude, retrieval and the capture_lead tool</span></li>
+    <li><b>server/kb/ridgeline.md</b><span>the knowledge base, one section per topic</span></li>
+    <li><b>tests/scripted.json</b><span>the test bench above</span></li>
+  </ul>
+  <div class="btns">
+    <a class="btn" href="https://github.com/isaiahbjork/ridgeline-chatbot">Read the code on GitHub<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9 9.5 2.5M4 2.5h5.5V8"/></svg></a>
+    <a class="btn ghost" href="https://isaiahbjork.github.io/ridgeline-wordpress/">See it on the Ridgeline site<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9 9.5 2.5M4 2.5h5.5V8"/></svg></a>
+  </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><p>Ridgeline Plumbing &amp; Drain, Columbus, OH · <a href="tel:+16145550142">(614) 555-0142</a></p><p>Built for the <a href="https://isaiahbjork.github.io/ridgeline-wordpress/">Ridgeline website</a> · <a href="https://github.com/isaiahbjork/ridgeline-chatbot">Source</a></p></div></footer>
+
+<script src="/scripted.js" defer></script>
+<script src="/widget.js" data-endpoint="/api/chat" data-mount="#chat" data-explain="true" data-chips="What does a drain clean cost?|Do you come to Bexley?|Water is coming through the ceiling" defer></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var RUNS = [
+    ["My kitchen sink drains really slow. How much to clean it?", "Yes please, book it", "I'm Dana Reyes, 614-555-0187, in Clintonville"],
+    ["Do you come out to Delaware?", "What about Worthington? My mom lives there.", "Her toilet keeps running"],
+    ["Water is coming through the ceiling under the upstairs bathroom!", "The main is off", "Mike Patel, 614-555-0110, Hilliard"]
+  ];
+  // Each sample runs at its own time in Columbus, so the fee and office-hours lines match the story.
+  var NOWS = [Date.parse("2026-12-01T19:00:00Z"), Date.parse("2026-12-01T15:00:00Z"), Date.parse("2026-12-06T07:00:00Z")];
+  var TYPE_MS = 34, TYPE_CAP = 1600, PRE_SEND = 320;
+  function readHold(out) { if (!out) return 1400; var words = String(out.reply || "").split(/\s+/).length; return Math.max(1400, Math.min(5200, 170 * words + (out.card ? 1200 : 0) + (out.lead ? 2200 : 0))); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function ready() { return window.RidgelineChat && window.RidgelineScripted ? Promise.resolve() : wait(60).then(ready); }
+  function idle() { return window.RidgelineChat.busy() ? wait(100).then(idle) : Promise.resolve(); }
+  function later(fn) { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(fn, { timeout: 1500 }); }
+  var wide = matchMedia("(min-width: 1040px)");
+
+  /* ---------- the hero replays, paced to read along ---------- */
+  var btns = $$(".run"), status = $("#status"), skipBtn = $("#skip"), stage = $("#stage"), chatEl = $("#chat");
+  var token = 0, paused = false, hover = false, focusIn = false, skipping = false, playing = -1, step = 0;
+  function setPaused() {
+    paused = (hover || focusIn) && !skipping;
+    if (playing >= 0) status.textContent = paused ? "Paused while you're in the chat" : "Playing " + (step + 1) + "/" + RUNS[playing].length;
+  }
+  // Hover pauses a replay, but not in the first moments after ▶ (the page may scroll the chat under the pointer).
+  var playAt = 0;
+  chatEl.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse" && wide.matches && performance.now() - playAt > 1500) { hover = true; setPaused(); } });
+  chatEl.addEventListener("pointerleave", function () { hover = false; setPaused(); });
+  chatEl.addEventListener("focusin", function () { focusIn = true; setPaused(); });
+  chatEl.addEventListener("focusout", function () { focusIn = false; setPaused(); });
+  function hold(ms, my) {
+    return new Promise(function (res) {
+      var left = ms, last = performance.now();
+      (function tick() {
+        if (my !== token) return res(false);
+        var now = performance.now(); if (!paused) left -= now - last; last = now;
+        if (left <= 0 || skipping) return res(true);
+        setTimeout(tick, Math.min(40, Math.max(8, left)));
+      })();
+    });
+  }
+  function rowState(i, s) {
+    btns.forEach(function (b, k) {
+      b.setAttribute("aria-pressed", k === i && s === "play"); b.classList.toggle("done", k === i && s === "done");
+      if (k !== i) b.style.setProperty("--p", 0);
+    });
+  }
+  function durOf(turns, now) {
+    var outs = RidgelineScripted.run(turns, { now: now }), ms = 300;
+    turns.forEach(function (t, k) {
+      var o = outs[k], words = String(o.reply).split(/\s+/).length, steps = o.lead ? 2 : (o.sources || []).length ? 1 : 0;
+      ms += 300 + Math.min(TYPE_CAP, TYPE_MS * t.length) + PRE_SEND + 160 + 350 + steps * 1080 + words * 58 + 460 + (o.lead ? 680 : 0) + readHold(o);
+    });
+    var s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2);
+  }
+  function play(i) {
+    var my = ++token, turns = RUNS[i], b = btns[i];
+    playing = i; step = 0; skipping = false; pill.hidden = true; clearDispatch(); playAt = performance.now(); hover = false;
+    rowState(i, "play"); b.style.setProperty("--p", 0);
+    skipBtn.hidden = false; setPaused();
+    if (!wide.matches) stage.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    return ready().then(idle).then(function () {
+      if (my !== token) return;
+      RidgelineChat.reset();
+      return turns.reduce(function (p, text, k) {
+        return p.then(function (ok) {
+          if (ok === false || my !== token) return false;
+          step = k; setPaused();
+          var typed = Promise.resolve(true);
+          if (!reduce && !skipping) {
+            var per = Math.min(TYPE_MS, TYPE_CAP / text.length);
+            typed = text.split("").reduce(function (q, ch, n) { return q.then(function (go) { if (!go || skipping) return go; RidgelineChat.draft(text.slice(0, n + 1)); return hold(per, my); }); }, hold(300, my));
+          }
+          return typed.then(function (go) {
+            if (go === false || my !== token) return false;
+            return hold(reduce ? 300 : PRE_SEND, my).then(function (go2) {
+              if (go2 === false || my !== token) return false;
+              RidgelineChat.draft("");
+              return RidgelineChat.send(text, { pace: skipping ? "instant" : "film", replay: true, now: NOWS[i] }).then(function (out) {
+                if (my !== token) return false;
+                b.style.setProperty("--p", (k + 1) / turns.length);
+                return hold(skipping ? 0 : reduce ? 300 : readHold(out), my);
+              });
+            });
+          });
+        });
+      }, Promise.resolve(true)).then(function () {
+        if (my !== token) return;
+        playing = -1; skipBtn.hidden = true; rowState(i, "done");
+        status.textContent = "Done. Ask it something yourself.";
+      });
+    });
+  }
+  function stop() { token++; playing = -1; skipping = false; skipBtn.hidden = true; rowState(-1); status.textContent = ""; if (window.RidgelineChat) RidgelineChat.draft(""); }
+  btns.forEach(function (b, i) { b.addEventListener("click", function () { play(i); }); });
+  skipBtn.addEventListener("click", function () { skipping = true; paused = false; status.textContent = "Skipping to the end"; });
+  $("#playrow").addEventListener("click", function () { play(0); });
+  $("#reset").addEventListener("click", function () { stop(); pill.hidden = true; clearDispatch(); ready().then(idle).then(function () { RidgelineChat.reset(); }); });
+  window.addEventListener("ridgeline:user", function (e) { if (!e.detail.replay && playing >= 0) stop(); });
+
+  /* ---------- the lead lands: a notification, a pill, the office view ---------- */
+  var dispatch = $("#dispatch"), frame = $("#frame"), pill = $("#pill"), dTimer = 0;
+  function toOffice() { $("#office").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+  pill.addEventListener("click", toOffice);
+  function clearDispatch() { clearTimeout(dTimer); dispatch.classList.remove("on"); frame.classList.remove("dim"); dTimer = setTimeout(function () { dispatch.hidden = true; }, 400); }
+  function short(issue) { var s = String(issue || "").split(". ")[0].replace(/\.$/, ""); return s.charAt(0).toLowerCase() + s.slice(1); }
+  window.addEventListener("ridgeline:lead", function (e) {
+    var l = e.detail || {}, em = l.urgency === "emergency";
+    clearTimeout(dTimer);
+    $("#d-kind").textContent = "Ridgeline dispatch · " + (em ? "emergency" : l.urgency === "callback" ? "callback" : "new lead");
+    $("#d-who").textContent = l.name + " · " + l.phone + (l.city ? " · " + l.city : "");
+    $("#d-note").textContent = l.issue;
+    $("#d-ref").textContent = l.id;
+    dispatch.classList.toggle("em", em); dispatch.hidden = false;
+    // It lands just after the ticket prints in the chat, and stays until Start over or the next sample.
+    dTimer = setTimeout(function () { frame.classList.add("dim"); dispatch.classList.add("on"); }, reduce ? 0 : 780);
+    pill.hidden = false;
+    var users = [], bots = [];
+    RidgelineChat.history().forEach(function (m) { if (m.role === "user") users.push(m.content); else if (m.role === "assistant") bots.push(m.content); });
+    renderTrace(l, users, bots, false);
+    sms(l, false);
+  });
+
+  /* ---------- customer typed / office got ---------- */
+  var said = $("#said"), wo = $("#wo"), wires = $("#wires"), trace = $("#trace"), cur = {};
+  function priceLine(t) { var parts = String(t || "").split(/\.\s+(?=[A-Z])/); for (var i = 0; i < parts.length; i++) if (/\$\d|after-hours fee/.test(parts[i])) return parts[i].replace(/\.?$/, "."); return ""; }
+  function renderTrace(l, users, bots, sample) {
+    var tr = cur = l.trace || {}, items = [];
+    users.forEach(function (u, i) {
+      items.push('<li data-u="' + i + '"><span class="who">Visitor · ' + (i + 1) + "</span><q>" + esc(u) + "</q></li>");
+      if (tr.quote === i && bots[i]) { var pl = priceLine(bots[i]); if (pl) items.push('<li class="bot" data-bot><span class="who">Assistant quoted</span><q>' + esc(pl) + "</q></li>"); }
+    });
+    said.innerHTML = items.join(""); $("#said-n").textContent = users.length + (users.length === 1 ? " message" : " messages");
+    var em = l.urgency === "emergency", from = function (k) { return tr[k] != null ? '<span class="from">from ' + (tr[k] + 1) + "</span>" : ""; };
+    wo.className = "wo" + (em ? " em" : "");
+    wo.innerHTML = '<div class="wo-h"><span>' + (em ? "Emergency · on-call" : l.urgency === "callback" ? "Callback" : "Work order") + "</span><span>" + esc(l.id) + "</span></div><dl>" +
+      '<div class="r" data-k="issue"><dt>Job</dt><dd>' + esc(l.issue) + from("issue") + "</dd></div>" +
+      '<div class="r" data-k="quote"><dt>Quoted</dt><dd' + (/^\$/.test(l.quoted || "") ? ' class="big"' : "") + ">" + esc(l.quoted || "") + "</dd></div>" +
+      '<div class="r" data-k="name"><dt>Name</dt><dd>' + esc(l.name) + from("name") + "</dd></div>" +
+      '<div class="r" data-k="phone"><dt>Phone</dt><dd>' + esc(l.phone) + from("phone") + "</dd></div>" +
+      (l.city ? '<div class="r" data-k="city"><dt>Town</dt><dd>' + esc(l.city) + (l.hood ? " · " + esc(l.hood) : "") + from("city") + "</dd></div>" : "") +
+      '<div class="r"><dt>Urgency</dt><dd>' + (em ? "Emergency · on-call plumber paged" : l.urgency === "callback" ? "Callback from the office" : "Routine · first available window") + "</dd></div></dl>";
+    $("#wo-ref").textContent = sample ? "Sample" : "Just now";
+    $("#trace-note").textContent = sample ? "Sample: the slow-drain conversation run through the same rules. Play one above and it replaces this." : "The conversation you just had, as the office receives it.";
+    drawn = false; drawWires();
+  }
+  var drawn = false, seen = false;
+  function drawWires() {
+    if (!matchMedia("(min-width: 900px)").matches) { wires.innerHTML = ""; return; }
+    var box = trace.getBoundingClientRect(), paths = [];
+    $$(".r[data-k]", wo).forEach(function (row) {
+      var k = row.dataset.k, src = k === "quote" ? $("li[data-bot]", said) : cur[k] != null ? $('li[data-u="' + cur[k] + '"]', said) : null;
+      if (!src) return;
+      var a = src.getBoundingClientRect(), b = row.getBoundingClientRect();
+      var sx = a.right - box.left + 6, sy = a.top + a.height / 2 - box.top, ex = b.left - box.left - 6, ey = b.top + b.height / 2 - box.top, dx = (ex - sx) * .55;
+      paths.push('<path d="M' + sx.toFixed(1) + " " + sy.toFixed(1) + "C" + (sx + dx).toFixed(1) + " " + sy.toFixed(1) + " " + (ex - dx).toFixed(1) + " " + ey.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1) + '"/><circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="2.6"/><circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="2.6"/>');
+    });
+    wires.innerHTML = paths.join("");
+    if (!reduce && !drawn) {
+      if (!seen) { $$("path", wires).forEach(function (p) { var len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len; }); return; }
+      drawn = true;
+      $$("path", wires).forEach(function (p, i) {
+        var len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+        p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, delay: i * 90, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+      });
+    }
+  }
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting && !seen) { seen = true; drawn = false; drawWires(); } }, { threshold: .3 }).observe(trace);
+  else seen = true;
+  var rz = 0; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { drawn = true; drawWires(); }, 150); });
+
+  var thread = $("#thread");
+  function sms(l, sample) {
+    var em = l.urgency === "emergency";
+    var t = document.createElement("p"); t.className = "tm"; t.textContent = sample ? "Yesterday 4:10 pm" : "Today " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
+    var m = document.createElement("div"); m.className = "sms" + (sample ? "" : " new") + (em ? " em" : "");
+    m.innerHTML = '<div class="h"><span>' + (em ? "Emergency" : l.urgency === "callback" ? "Callback" : "Lead") + (l.city ? " · " + esc(l.city) : "") + "</span><span>" + esc(l.id) + "</span></div>" + esc(l.name) + " · " + esc(l.phone) + "<br>" + esc(l.issue);
+    if (sample) { t.className += " sample"; m.className += " sample"; }
+    else $$(".sample", thread).forEach(function (x) { thread.removeChild(x); });
+    thread.appendChild(t); thread.appendChild(m);
+    while (thread.querySelectorAll(".sms").length > 3) { thread.firstElementChild.remove(); thread.firstElementChild.remove(); }
+  }
+  var ck = $("#clock"); function tick() { ck.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, ""); } tick(); setInterval(tick, 30000);
+
+  /* ---------- "Try it": send into the hero chat ---------- */
+  function tryIt(turns) {
+    stop();
+    stage.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: wide.matches ? "center" : "start" });
+    ready().then(idle).then(function () {
+      RidgelineChat.reset();
+      return turns.reduce(function (p, t) { return p.then(function () { return wait(350).then(function () { return RidgelineChat.send(t, { replay: true }); }); }); }, wait(reduce ? 0 : 450));
+    });
+  }
+  $$(".tryb").forEach(function (b) { b.addEventListener("click", function () { tryIt([b.dataset.say]); }); });
+
+  /* ---------- test bench: the same JSON as `node tests/run.mjs`, run here ---------- */
+  var suite = null, results = [], filter = "All", showAll = false;
+  var CATS = ["All", "Prices", "Area", "Emergencies", "Booking", "Messy typing", "Off-topic", "Guardrails"];
+  var CHECK = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3"/></svg>';
+  var CROSS = '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l8 8M10 2 2 10"/></svg>';
+  function runBench() {
+    var t0 = performance.now(), now = Date.parse(suite.now);
+    results = suite.cases.map(function (tc) { return { tc: tc, r: RidgelineScripted.check(tc, { now: now }) }; });
+    var ms = Math.max(1, Math.round(performance.now() - t0)), pass = results.filter(function (x) { return x.r.pass; }).length, n = results.length;
+    $("#b-pass").textContent = pass; $("#b-of").textContent = "/" + n;
+    $("#b-when").textContent = "pass · ran just now in your browser · " + ms + " ms";
+    $("#t-pass").textContent = pass + "/" + n;
+    var f = $("#filters");
+    f.innerHTML = CATS.map(function (c) { var k = c === "All" ? n : results.filter(function (x) { return x.tc.cat === c; }).length; return '<button type="button" aria-pressed="' + (c === filter) + '" data-c="' + c + '">' + c + "<span>" + k + "</span></button>"; }).join("");
+    f.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; filter = b.dataset.c; showAll = false; $$("button", f).forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); rows(); };
+    rows();
+  }
+  function rows() {
+    var list = results.filter(function (x) { return filter === "All" || x.tc.cat === filter; }), lim = showAll ? list.length : Math.min(list.length, 10);
+    $("#rows").innerHTML = list.slice(0, lim).map(function (x) {
+      var tc = x.tc, r = x.r, rep = r.reply.length > 220 ? r.reply.slice(0, 217).replace(/\s\S*$/, "") + "…" : r.reply;
+      return '<tr><td class="q"><span class="cat">' + esc(tc.cat) + "</span>" + tc.say.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + '</td><td class="mu">' + esc(tc.must) + '</td><td class="rp">' + esc(rep) + "</td>" +
+        '<td class="ok">' + (r.pass ? '<span class="pass">' + CHECK + "Pass</span>" : '<span class="fail">' + CROSS + 'Fail</span><span class="why">' + esc(r.fails.join("; ")) + "</span>") + "</td>" +
+        '<td class="ac"><button type="button" class="tr" data-id="' + esc(tc.id) + '">Try<span class="sr"> this conversation in the chat</span></button></td></tr>';
+    }).join("");
+    var more = $("#more"); more.hidden = list.length <= 10; more.textContent = showAll ? "Show fewer" : "Show all " + list.length;
+  }
+  $("#more").addEventListener("click", function () { showAll = !showAll; rows(); if (!showAll) $("#bench").scrollIntoView({ block: "start" }); });
+  $("#rows").addEventListener("click", function (e) { var b = e.target.closest(".tr"); if (!b) return; var x = results.filter(function (y) { return y.tc.id === b.dataset.id; })[0]; if (x) tryIt(x.tc.say); });
+
+  /* ---------- architecture: which path, and a dot that follows the conversation ---------- */
+  var dia = $("#diagram"), note = $("#path-note");
+  var NOTES = { page: "This page: the widget runs scripted.js in the browser, built from the same knowledge base, and fires the same lead event production does. The phone in the office section stands in for dispatch.",
+    prod: "Production: the widget posts the conversation to a Node server, which pulls the matching sections of Ridgeline's pages and calls Claude through the Messages API. Claude calls capture_lead once it has a name, number, town and problem." };
+  function setPath(p) {
+    dia.dataset.path = p; note.textContent = NOTES[p];
+    $$(".seg button").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.path === p); b.tabIndex = b.dataset.path === p ? 0 : -1; });
+    $$(".dg .node[data-k=d] .ns").forEach(function (t) { t.textContent = p === "page" ? "the office phone above" : "SMS · email · CRM webhook"; });
+  }
+  $$(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () { setPath(b.dataset.path); });
+    b.addEventListener("keydown", function (e) { if (/^Arrow(Right|Left|Up|Down)$/.test(e.key)) { e.preventDefault(); var o = $$(".seg button").filter(function (x) { return x !== b; })[0]; o.focus(); setPath(o.dataset.path); } });
+  });
+  setPath("page");
+  function travel(kind) {
+    var svg = $$(".dg", dia).filter(function (s) { return s.getBoundingClientRect().width > 0; })[0];
+    if (!svg || reduce) return;
+    var p = $('.route[data-r="' + dia.dataset.path + "-" + kind + '"]', svg), dot = $(".dot", svg); if (!p) return;
+    var len = p.getTotalLength(), t0 = performance.now(), dur = kind === "ask" ? 1300 : 900;
+    dot.classList.add("on"); clearTimeout(dot._t);
+    (function f(t) {
+      var k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, pt = p.getPointAtLength(len * e);
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+      if (k < 1) requestAnimationFrame(f);
+      else dot._t = setTimeout(function () { dot.classList.remove("on"); }, 1400);
+      if (k >= 1 && kind === "lead") { var d = $(".node[data-k=d]", svg); d.classList.add("flash"); setTimeout(function () { d.classList.remove("flash"); }, 900); }
+    })(t0);
+  }
+  var diaVisible = false;
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { diaVisible = es[0].isIntersecting; }).observe(dia);
+  window.addEventListener("ridgeline:user", function () { if (diaVisible) travel("ask"); });
+  window.addEventListener("ridgeline:reply", function (e) {
+    var s = (e.detail.sources || [])[0], label = s ? (typeof s === "string" ? s : s.label) : "no section needed";
+    $$(".dg .node[data-k=a2] .ns, .dg .node[data-k=b1] .ns").forEach(function (t) { t.textContent = label.length > 30 ? label.slice(0, 29) + "…" : label; });
+  });
+  window.addEventListener("ridgeline:lead", function () { if (diaVisible) setTimeout(function () { travel("lead"); }, 300); });
+
+  /* ---------- copy ---------- */
+  $("#copy").addEventListener("click", function () {
+    var t = $("#snippet").textContent, btn = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { btn.textContent = "Copied"; }, function () { btn.textContent = "Select + copy"; });
+    setTimeout(function () { btn.textContent = "Copy"; }, 1800);
+  });
+
+  /* ---------- once the rules have loaded ---------- */
+  ready().then(function () {
+    btns.forEach(function (b, i) { $("[data-dur]", b).textContent = durOf(RUNS[i], NOWS[i]); });
+    var outs = RidgelineScripted.run(RUNS[0], { now: Date.parse("2026-12-01T21:10:00Z") }), lead = outs[outs.length - 1].lead;
+    if (lead && !said.children.length) { renderTrace(lead, RUNS[0], outs.map(function (o) { return o.reply; }), true); sms(lead, true); }
+    fetch("tests/scripted.json").then(function (r) { return r.json(); }).then(function (j) { suite = j; later(runBench); }).catch(function () { $("#b-when").textContent = "Couldn't load the test file"; });
+  });
+})();
+</script>
+</body>
+</html>

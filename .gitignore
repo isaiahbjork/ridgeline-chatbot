@@ -1,0 +1,8 @@
+node_modules/
+server/leads.jsonl
+.env
+.env.*
+assets/raw-*.png
+# built by scripts/build-pages.sh and published to gh-pages
+docs/
+.DS_Store
