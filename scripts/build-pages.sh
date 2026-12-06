@@ -24,6 +24,6 @@ for (const [a, b] of swaps) { if (!html.includes(a)) { console.error("build: mis
 fs.writeFileSync("docs/index.html", html);
 '
 grep -q 'data-mode="scripted"' docs/index.html
-[ -f og.png ] && cp og.png docs/og.png
+[ -f site/og.png ] && cp site/og.png docs/og.png
 touch docs/.nojekyll
 echo "built docs/ ($(du -sk docs | cut -f1) KB)"
